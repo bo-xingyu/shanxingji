@@ -1,0 +1,11 @@
+{
+  "appId": "com.shanxingji.hiking",
+  "appName": "山行记",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f0f4f0"
+  }
+}

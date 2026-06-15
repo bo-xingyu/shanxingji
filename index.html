@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>山行记 - 登山徒步记录</title>
+    
+    <!-- PWA -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#2d6a4f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="山行记">
+    <link rel="apple-touch-icon" href="./icons/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-72x72.png">
+    
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet MarkerCluster for clustering markers -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ========== 启动页 ========== -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <div class="splash-icon">🏔️</div>
+            <h1 class="splash-title">山行记</h1>
+            <p class="splash-subtitle">记录每一步足迹</p>
+            <div class="splash-loader"></div>
+        </div>
+    </div>
+
+    <!-- ========== 主容器 ========== -->
+    <div id="app" class="app hidden">
+        
+        <!-- ===== 页面：首页 ===== -->
+        <div id="page-home" class="page active">
+            <header class="page-header home-header">
+                <div class="header-content">
+                    <div class="header-left">
+                        <h1 class="app-title">🏔️ 山行记</h1>
+                        <p class="header-date" id="header-date"></p>
+                    </div>
+                    <div class="header-right">
+                        <button class="btn-icon" onclick="showSettings()" title="设置">⚙️</button>
+                    </div>
+                </div>
+            </header>
+            
+            <main class="page-body">
+                <!-- 统计概览卡片 -->
+                <section class="stats-overview">
+                    <div class="stats-grid">
+                        <div class="stat-card primary">
+                            <div class="stat-icon">🏔️</div>
+                            <div class="stat-value" id="stat-total-mountains">0</div>
+                            <div class="stat-label">登山次数</div>
+                        </div>
+                        <div class="stat-card success">
+                            <div class="stat-icon">🥾</div>
+                            <div class="stat-value" id="stat-total-distance">0</div>
+                            <div class="stat-label">徒步公里</div>
+                        </div>
+                        <div class="stat-card warning">
+                            <div class="stat-icon">📍</div>
+                            <div class="stat-value" id="stat-total-places">0</div>
+                            <div class="stat-label">到访地点</div>
+                        </div>
+                        <div class="stat-card info">
+                            <div class="stat-icon">⬆️</div>
+                            <div class="stat-value" id="stat-total-elevation">0</div>
+                            <div class="stat-label">累计爬升(米)</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 本周快报 -->
+                <section class="section-card">
+                    <h2 class="section-title">📅 本周快报</h2>
+                    <div class="weekly-summary">
+                        <div class="weekly-item">
+                            <span class="weekly-label">登山</span>
+                            <span class="weekly-value" id="weekly-count">0 次</span>
+                        </div>
+                        <div class="weekly-item">
+                            <span class="weekly-label">徒步</span>
+                            <span class="weekly-value" id="weekly-distance">0 km</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 最近活动 -->
+                <section class="section-card">
+                    <h2 class="section-title">📝 最近活动</h2>
+                    <div id="recent-activities" class="activity-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">🥾</div>
+                            <p>还没有活动记录</p>
+                            <p class="empty-hint">点击底部「记录」开始你的第一次登山</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- ===== 页面：记录 ===== -->
+        <div id="page-record" class="page">
+            <header class="page-header">
+                <div class="header-content">
+                    <h1 class="page-title">📝 记录活动</h1>
+                </div>
+            </header>
+            
+            <main class="page-body">
+                <form id="activity-form" class="form-container">
+                    <!-- 基本信息 -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">🏔️ 基本信息</h3>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="mountain-name">山名 / 地点 *</label>
+                            <input type="text" id="mountain-name" class="form-input" 
+                                   placeholder="例如：泰山、武功山" required autocomplete="off">
+                            <div id="mountain-suggestions" class="suggestions-list hidden"></div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-date">日期 *</label>
+                                <input type="date" id="activity-date" class="form-input" required>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-weather">天气</label>
+                                <select id="activity-weather" class="form-input">
+                                    <option value="sunny">☀️ 晴天</option>
+                                    <option value="cloudy">⛅ 多云</option>
+                                    <option value="overcast">☁️ 阴天</option>
+                                    <option value="rainy">🌧️ 雨天</option>
+                                    <option value="snowy">❄️ 雪天</option>
+                                    <option value="foggy">🌫️ 雾天</option>
+                                    <option value="windy">💨 大风</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 路线数据 -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">📊 路线数据</h3>
+                        
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-distance">徒步距离 (km)</label>
+                                <input type="number" id="activity-distance" class="form-input" 
+                                       step="0.1" min="0" placeholder="0.0">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-elevation">爬升高度 (m)</label>
+                                <input type="number" id="activity-elevation" class="form-input" 
+                                       step="1" min="0" placeholder="0">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-duration-hours">耗时</label>
+                                <div class="time-input-group">
+                                    <input type="number" id="activity-duration-hours" class="form-input" 
+                                           min="0" max="72" placeholder="小时">
+                                    <span class="time-sep">时</span>
+                                    <input type="number" id="activity-duration-minutes" class="form-input" 
+                                           min="0" max="59" placeholder="分钟">
+                                    <span class="time-sep">分</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">难度等级</label>
+                            <div class="difficulty-selector">
+                                <label class="difficulty-option">
+                                    <input type="radio" name="difficulty" value="easy"> 
+                                    <span class="difficulty-badge easy">🟢 入门</span>
+                                </label>
+                                <label class="difficulty-option">
+                                    <input type="radio" name="difficulty" value="moderate" checked>
+                                    <span class="difficulty-badge moderate">🟡 进阶</span>
+                                </label>
+                                <label class="difficulty-option">
+                                    <input type="radio" name="difficulty" value="hard">
+                                    <span class="difficulty-badge hard">🔴 挑战</span>
+                                </label>
+                                <label class="difficulty-option">
+                                    <input type="radio" name="difficulty" value="extreme">
+                                    <span class="difficulty-badge extreme">⚫ 极限</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 位置信息 -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">📍 位置信息</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="activity-province">省份 / 地区</label>
+                            <select id="activity-province" class="form-input">
+                                <option value="">请选择省份</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-lat">纬度</label>
+                                <input type="number" id="activity-lat" class="form-input" 
+                                       step="0.000001" placeholder="例如 36.2500">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label class="form-label" for="activity-lng">经度</label>
+                                <input type="number" id="activity-lng" class="form-input" 
+                                       step="0.000001" placeholder="例如 117.1000">
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="getLocation()">
+                            📍 获取当前位置
+                        </button>
+                    </div>
+
+                    <!-- 备注 -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">💬 游记备注</h3>
+                        <div class="form-group">
+                            <textarea id="activity-notes" class="form-input form-textarea" 
+                                      rows="4" placeholder="记录这次登山的感受、见闻..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">同伴</label>
+                            <input type="text" id="activity-companions" class="form-input" 
+                                   placeholder="多人用逗号分隔，例如：张三, 李四">
+                        </div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">重置</button>
+                        <button type="submit" class="btn btn-primary">✅ 保存记录</button>
+                    </div>
+                </form>
+            </main>
+        </div>
+
+        <!-- ===== 页面：路线 ===== -->
+        <div id="page-routes" class="page">
+            <header class="page-header">
+                <div class="header-content">
+                    <h1 class="page-title">🧭 路线管理</h1>
+                    <div class="header-actions">
+                        <button class="btn-icon" onclick="triggerRouteImport()" title="导入路线">📥</button>
+                    </div>
+                </div>
+            </header>
+            
+            <main class="page-body">
+                <!-- 导入区 -->
+                <section class="section-card route-import-card">
+                    <div class="import-drop-zone" id="route-drop-zone">
+                        <div class="drop-icon">📂</div>
+                        <p class="drop-text">拖放 GPX / KML 文件到这里</p>
+                        <p class="drop-hint">或点击下方按钮选择文件</p>
+                        <button class="btn btn-primary btn-sm" onclick="triggerRouteImport()">📥 选择文件导入</button>
+                        <div class="supported-formats">
+                            <span class="format-tag">GPX</span>
+                            <span class="format-tag">KML</span>
+                            <span class="format-tag">TCX</span>
+                        </div>
+                        <p class="drop-source">支持两步路、六只脚、户外助手、Garmin、Strava 等导出格式</p>
+                    </div>
+                </section>
+
+                <!-- 快捷关联 -->
+                <section class="section-card">
+                    <h2 class="section-title">🔗 快速导入链接</h2>
+                    <div class="quick-import-list">
+                        <div class="quick-import-item" onclick="showRouteUrlImport()">
+                            <span class="qi-icon">🌐</span>
+                            <span class="qi-text">从URL导入GPX</span>
+                            <span class="qi-arrow">›</span>
+                        </div>
+                        <div class="quick-import-item" onclick="showRoutePasteImport()">
+                            <span class="qi-icon">📋</span>
+                            <span class="qi-text">粘贴GPX/KML文本</span>
+                            <span class="qi-arrow">›</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 路线列表 -->
+                <section class="section-card">
+                    <h2 class="section-title">📋 我的路线 <span class="route-count" id="route-count-badge">0</span></h2>
+                    <div id="route-list" class="route-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">🧭</div>
+                            <p>还没有导入路线</p>
+                            <p class="empty-hint">支持两步路、六只脚等APP导出的 GPX 文件</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- ===== 页面：统计 ===== -->
+        <div id="page-stats" class="page">
+            <header class="page-header">
+                <div class="header-content">
+                    <h1 class="page-title">📊 数据统计</h1>
+                </div>
+            </header>
+            
+            <main class="page-body">
+                <!-- 时间段切换 -->
+                <div class="period-tabs">
+                    <button class="period-tab active" data-period="week" onclick="switchPeriod('week')">本周</button>
+                    <button class="period-tab" data-period="month" onclick="switchPeriod('month')">本月</button>
+                    <button class="period-tab" data-period="year" onclick="switchPeriod('year')">本年</button>
+                    <button class="period-tab" data-period="all" onclick="switchPeriod('all')">全部</button>
+                </div>
+
+                <!-- 数据卡片 -->
+                <div class="stats-detail-grid">
+                    <div class="stats-detail-card">
+                        <div class="detail-icon">🏔️</div>
+                        <div class="detail-value" id="period-mountains">0</div>
+                        <div class="detail-label">登山次数</div>
+                    </div>
+                    <div class="stats-detail-card">
+                        <div class="detail-icon">🥾</div>
+                        <div class="detail-value" id="period-distance">0 km</div>
+                        <div class="detail-label">徒步距离</div>
+                    </div>
+                    <div class="stats-detail-card">
+                        <div class="detail-icon">⏱️</div>
+                        <div class="detail-value" id="period-duration">0 h</div>
+                        <div class="detail-label">总用时</div>
+                    </div>
+                    <div class="stats-detail-card">
+                        <div class="detail-icon">⬆️</div>
+                        <div class="detail-value" id="period-elevation">0 m</div>
+                        <div class="detail-label">累计爬升</div>
+                    </div>
+                </div>
+
+                <!-- 登山次数趋势图 -->
+                <section class="section-card">
+                    <h2 class="section-title">📈 登山次数趋势</h2>
+                    <div class="chart-container">
+                        <canvas id="chart-count"></canvas>
+                    </div>
+                </section>
+
+                <!-- 徒步距离趋势图 -->
+                <section class="section-card">
+                    <h2 class="section-title">📈 徒步距离趋势</h2>
+                    <div class="chart-container">
+                        <canvas id="chart-distance"></canvas>
+                    </div>
+                </section>
+
+                <!-- 难度分布 -->
+                <section class="section-card">
+                    <h2 class="section-title">🎯 难度分布</h2>
+                    <div class="chart-container chart-container-small">
+                        <canvas id="chart-difficulty"></canvas>
+                    </div>
+                </section>
+
+                <!-- 天气分布 -->
+                <section class="section-card">
+                    <h2 class="section-title">🌤️ 天气偏好</h2>
+                    <div class="chart-container chart-container-small">
+                        <canvas id="chart-weather"></canvas>
+                    </div>
+                </section>
+
+                <!-- 登山排行榜 -->
+                <section class="section-card">
+                    <h2 class="section-title">🏆 登山排行榜</h2>
+                    <div id="ranking-list" class="ranking-list">
+                        <div class="empty-state small">
+                            <p>暂无数据</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- ===== 页面：足迹地图 ===== -->
+        <div id="page-footprint" class="page">
+            <header class="page-header">
+                <div class="header-content">
+                    <h1 class="page-title">🗺️ 足迹地图</h1>
+                    <div class="header-actions">
+                        <button class="btn-icon" onclick="toggleMapStyle()" title="切换地图样式">🗺️</button>
+                        <button class="btn-icon" onclick="fitAllMarkers()" title="查看全部">📍</button>
+                    </div>
+                </div>
+            </header>
+            
+            <main class="page-body no-padding">
+                <div id="footprint-map" class="full-map"></div>
+                
+                <!-- 地图底部统计条 -->
+                <div class="map-stats-bar">
+                    <div class="map-stat">
+                        <span class="map-stat-value" id="map-total-markers">0</span>
+                        <span class="map-stat-label">地点</span>
+                    </div>
+                    <div class="map-stat">
+                        <span class="map-stat-value" id="map-total-provinces">0</span>
+                        <span class="map-stat-label">省份</span>
+                    </div>
+                    <div class="map-stat">
+                        <span class="map-stat-value" id="map-total-distance">0</span>
+                        <span class="map-stat-label">公里</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ===== 页面：活动详情 (模态) ===== -->
+        <div id="modal-detail" class="modal hidden">
+            <div class="modal-overlay" onclick="closeDetailModal()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="detail-title" class="modal-title">活动详情</h2>
+                    <button class="btn-icon" onclick="closeDetailModal()">✕</button>
+                </div>
+                <div id="detail-body" class="modal-body">
+                    <!-- 动态填充 -->
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-danger btn-sm" id="btn-delete-activity">🗑️ 删除</button>
+                    <button class="btn btn-secondary btn-sm" onclick="closeDetailModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 设置弹窗 ===== -->
+        <div id="modal-settings" class="modal hidden">
+            <div class="modal-overlay" onclick="closeSettings()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">⚙️ 设置</h2>
+                    <button class="btn-icon" onclick="closeSettings()">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-section">
+                        <h3 class="form-section-title">数据管理</h3>
+                        <p class="form-hint">所有数据保存在本地浏览器中</p>
+                        <div class="settings-actions">
+                            <button class="btn btn-outline" onclick="exportData()">📤 导出活动数据 (JSON)</button>
+                            <button class="btn btn-outline" onclick="importData()">📥 导入活动数据</button>
+                            <button class="btn btn-outline" onclick="exportAllData()">📦 导出全部数据（含路线）</button>
+                            <button class="btn btn-outline" onclick="importAllData()">📥 导入全部数据</button>
+                            <button class="btn btn-danger-outline" onclick="clearAllData()">🗑️ 清除所有数据</button>
+                        </div>
+                    </div>
+                    <div class="form-section">
+                        <h3 class="form-section-title">🔤 字体样式</h3>
+                        <div class="font-selector">
+                            <label class="font-option" data-font="system">
+                                <input type="radio" name="font-style" value="system">
+                                <div class="font-option-card">
+                                    <span class="font-preview font-preview-system">Aa 系统</span>
+                                    <span class="font-name">跟随系统</span>
+                                    <span class="font-desc">使用设备默认字体</span>
+                                </div>
+                            </label>
+                            <label class="font-option" data-font="default">
+                                <input type="radio" name="font-style" value="default">
+                                <div class="font-option-card">
+                                    <span class="font-preview font-preview-default">Aa 默认</span>
+                                    <span class="font-name">默认样式</span>
+                                    <span class="font-desc">简洁无衬线风格</span>
+                                </div>
+                            </label>
+                            <label class="font-option" data-font="kaishu">
+                                <input type="radio" name="font-style" value="kaishu">
+                                <div class="font-option-card">
+                                    <span class="font-preview font-preview-kaishu">Aa 楷体</span>
+                                    <span class="font-name">硬笔楷书</span>
+                                    <span class="font-desc">瑞美加张清平楷书</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-section">
+                        <h3 class="form-section-title">示例数据</h3>
+                        <p class="form-hint">快速体验？加载一些示例登山记录</p>
+                        <button class="btn btn-outline" onclick="loadSampleData()">📥 加载示例数据</button>
+                    </div>
+                    <div class="form-section">
+                        <h3 class="form-section-title">关于</h3>
+                        <p class="about-text">
+                            🏔️ <strong>山行记</strong> v1.2<br>
+                            记录你的每一次登山徒步，见证走过的每一座山。<br>
+                            支持两步路、六只脚等主流户外APP路线导入。<br>
+                            <small>数据仅存储在本地浏览器，请定期备份。</small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 路线详情弹窗 ===== -->
+        <div id="modal-route-detail" class="modal hidden">
+            <div class="modal-overlay" onclick="closeRouteDetail()"></div>
+            <div class="modal-content modal-content-wide">
+                <div class="modal-header">
+                    <h2 id="route-detail-title" class="modal-title">路线详情</h2>
+                    <button class="btn-icon" onclick="closeRouteDetail()">✕</button>
+                </div>
+                <div id="route-detail-body" class="modal-body modal-body-scroll">
+                    <!-- 动态填充 -->
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-danger btn-sm" id="btn-delete-route">🗑️ 删除</button>
+                    <button class="btn btn-success btn-sm" id="btn-start-nav" onclick="startNavigation()">🧭 开始导航</button>
+                    <button class="btn btn-secondary btn-sm" onclick="closeRouteDetail()">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 导航覆盖层 ===== -->
+        <div id="nav-overlay" class="nav-overlay hidden">
+            <div class="nav-top-bar">
+                <div class="nav-info-row">
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-distance-total">0</span>
+                        <span class="nav-info-label">路线总长(km)</span>
+                    </div>
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-distance-remain">0</span>
+                        <span class="nav-info-label">剩余(km)</span>
+                    </div>
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-distance-done">0</span>
+                        <span class="nav-info-label">已完成(km)</span>
+                    </div>
+                </div>
+                <div class="nav-info-row">
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-ele-current">0</span>
+                        <span class="nav-info-label">当前海拔(m)</span>
+                    </div>
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-ele-max">0</span>
+                        <span class="nav-info-label">最高海拔(m)</span>
+                    </div>
+                    <div class="nav-info-item">
+                        <span class="nav-info-value" id="nav-speed">0</span>
+                        <span class="nav-info-label">速度(km/h)</span>
+                    </div>
+                </div>
+                <div class="nav-progress-bar">
+                    <div class="nav-progress-fill" id="nav-progress-fill" style="width:0%"></div>
+                </div>
+            </div>
+            <div id="nav-map" class="nav-map"></div>
+            <div class="nav-bottom-bar">
+                <button class="btn btn-danger" onclick="stopNavigation()">⏹ 结束导航</button>
+                <button class="btn btn-outline" onclick="centerOnMe()">📍 回到位置</button>
+            </div>
+        </div>
+
+        <!-- ===== URL导入弹窗 ===== -->
+        <div id="modal-url-import" class="modal hidden">
+            <div class="modal-overlay" onclick="closeUrlImport()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">🌐 从URL导入</h2>
+                    <button class="btn-icon" onclick="closeUrlImport()">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">GPX文件URL地址</label>
+                        <input type="url" id="route-url-input" class="form-input" placeholder="https://example.com/route.gpx">
+                    </div>
+                    <p class="form-hint">支持直链GPX/KML文件URL</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary btn-sm" onclick="closeUrlImport()">取消</button>
+                    <button class="btn btn-primary btn-sm" onclick="importFromUrl()">📥 导入</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 粘贴导入弹窗 ===== -->
+        <div id="modal-paste-import" class="modal hidden">
+            <div class="modal-overlay" onclick="closePasteImport()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">📋 粘贴GPX/KML文本</h2>
+                    <button class="btn-icon" onclick="closePasteImport()">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <textarea id="route-paste-input" class="form-input form-textarea" rows="10" 
+                                  placeholder="粘贴GPX或KML的XML内容到这里..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary btn-sm" onclick="closePasteImport()">取消</button>
+                    <button class="btn btn-primary btn-sm" onclick="importFromPaste()">📥 导入</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 隐藏的文件导入 -->
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+        <input type="file" id="route-file-input" accept=".gpx,.kml,.tcx,.xml" multiple style="display:none" onchange="handleRouteFileImport(event)">
+
+        <!-- ===== 底部导航 ===== -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-page="home" onclick="switchPage('home')">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">首页</span>
+            </button>
+            <button class="nav-item" data-page="record" onclick="switchPage('record')">
+                <span class="nav-icon">📝</span>
+                <span class="nav-label">记录</span>
+            </button>
+            <button class="nav-item" data-page="routes" onclick="switchPage('routes')">
+                <span class="nav-icon">🧭</span>
+                <span class="nav-label">路线</span>
+            </button>
+            <button class="nav-item" data-page="stats" onclick="switchPage('stats')">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">统计</span>
+            </button>
+            <button class="nav-item" data-page="footprint" onclick="switchPage('footprint')">
+                <span class="nav-icon">🗺️</span>
+                <span class="nav-label">足迹</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+    
+    <!-- PWA: Service Worker 注册 + 快捷方式处理 -->
+    <script>
+        // 注册 Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW registered:', reg.scope))
+                    .catch(err => console.log('SW registration failed:', err));
+            });
+        }
+        
+        // 处理 manifest shortcuts 传入的 ?page= 参数
+        (function() {
+            const params = new URLSearchParams(window.location.search);
+            const page = params.get('page');
+            if (page && ['home','record','routes','stats','footprint'].includes(page)) {
+                // 等待 app 加载完成后再切换
+                setTimeout(() => switchPage(page), 1800);
+            }
+        })();
+    </script>
+</body>
+</html>

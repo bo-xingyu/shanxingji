@@ -1,0 +1,77 @@
+{
+    "name": "山行记 - 登山徒步记录",
+    "short_name": "山行记",
+    "description": "记录每一次登山徒步，见证走过的每一座山",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f0f4f0",
+    "theme_color": "#2d6a4f",
+    "lang": "zh-CN",
+    "categories": ["sports", "health", "lifestyle"],
+    "icons": [
+        {
+            "src": "./icons/icon-72x72.png",
+            "sizes": "72x72",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-96x96.png",
+            "sizes": "96x96",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-128x128.png",
+            "sizes": "128x128",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-144x144.png",
+            "sizes": "144x144",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-152x152.png",
+            "sizes": "152x152",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "./icons/icon-384x384.png",
+            "sizes": "384x384",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "screenshots": [],
+    "shortcuts": [
+        {
+            "name": "记录活动",
+            "short_name": "记录",
+            "url": "./index.html?page=record",
+            "icons": [{ "src": "./icons/icon-96x96.png", "sizes": "96x96" }]
+        },
+        {
+            "name": "足迹地图",
+            "short_name": "足迹",
+            "url": "./index.html?page=footprint",
+            "icons": [{ "src": "./icons/icon-96x96.png", "sizes": "96x96" }]
+        }
+    ]
+}
